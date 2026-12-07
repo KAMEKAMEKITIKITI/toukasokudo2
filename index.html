@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+
+  <title>目標を目指せ！物理チキンレース</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: #edf5ff;
+      color: #22324a;
+      font-family: -apple-system, BlinkMacSystemFont,
+        "Hiragino Kaku Gothic ProN", sans-serif;
+      line-height: 1.6;
+    }
+
+    main {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin: 0;
+      color: #174ba2;
+      font-size: 1.6rem;
+    }
+
+    h2 {
+      margin: 0 0 10px;
+      font-size: 1.15rem;
+    }
+
+    p {
+      margin: 8px 0;
+    }
+
+    .card {
+      margin: 14px 0;
+      padding: 16px;
+      background: #fff;
+      border-radius: 16px;
+      box-shadow: 0 3px 12px rgba(25, 65, 125, 0.1);
+    }
+
+    .goal-box {
+      padding: 12px;
+      background: #fff4d8;
+      border-radius: 12px;
+      text-align: center;
+    }
+
+    .goal-box strong {
+      display: block;
+      color: #a44b00;
+      font-size: 1.5rem;
+    }
+
+    .small {
+      color: #52647b;
+      font-size: 0.9rem;
+    }
+
+    .inputs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    label {
+      display: block;
+      margin-bottom: 4px;
+      font-weight: bold;
+    }
+
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      padding: 10px;
+      border: 2px solid #b8c9e4;
+      border-radius: 9px;
+      font-size: 16px;
+    }
+
+    .unit {
+      white-space: nowrap;
+      font-weight: bold;
+    }
+
+    .buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    button {
+      min-height: 44px;
+      padding: 10px 16px;
+      border: 0;
+      border-radius: 10px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+
+    .primary {
+      background: #1764d8;
+      color: white;
+    }
+
+    .secondary {
+      background: #e8effa;
+      color: #264469;
+    }
+
+    .message {
+      min-height: 1.6em;
+      color: #a12e21;
+      font-weight: bold;
+    }
+
+    .live-numbers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .live-number {
+      flex: 1 1 150px;
+      padding: 10px;
+      background: #f0f6ff;
+      border-radius: 10px;
+      text-align: center;
+    }
+
+    .live-number strong {
+      display: block;
+      color: #174ba2;
+      font-size: 1.2rem;
+    }
+
+    /*
+      車、旗、目盛りが同じ位置に並ぶよう、
+      すべて .scale-area を基準に配置します。
+    */
+    .track {
+      padding: 10px 24px 0;
+      background: #e8f6ff;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .scale-area {
+      position: relative;
+      height: 165px;
+    }
+
+    .road {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 78px;
+      height: 22px;
+      background: #536474;
+      border-bottom: 4px solid #374858;
+    }
+
+    .car {
+      position: absolute;
+      left: 0;
+      top: 57px;
+      width: 34px;
+      height: 19px;
+      transform: translateX(-50%);
+      border-radius: 7px 10px 3px 3px;
+      background: #ef5c45;
+      z-index: 3;
+    }
+
+    .car::before,
+    .car::after {
+      content: "";
+      position: absolute;
+      bottom: -5px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #263342;
+    }
+
+    .car::before {
+      left: 5px;
+    }
+
+    .car::after {
+      right: 5px;
+    }
+
+    .car-marker {
+      position: absolute;
+      left: 0;
+      top: 100px;
+      height: 12px;
+      border-left: 2px solid #ef5c45;
+      z-index: 3;
+    }
+
+    .goal-line {
+      position: absolute;
+      top: 10px;
+      height: 90px;
+      border-left: 2px dashed #1764d8;
+      z-index: 2;
+    }
+
+    .goal-line span {
+      position: absolute;
+      top: 0;
+      left: 4px;
+      width: 60px;
+      color: #174ba2;
+      font-size: 0.75rem;
+      font-weight: bold;
+    }
+
+    .ruler-line {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 114px;
+      border-top: 2px solid #52647b;
+    }
+
+    .tick {
+      position: absolute;
+      top: 114px;
+      height: 8px;
+      border-left: 1px solid #52647b;
+    }
+
+    .tick.major {
+      height: 14px;
+      border-left-width: 2px;
+    }
+
+    .tick span {
+      position: absolute;
+      top: 14px;
+      left: 0;
+      transform: translateX(-50%);
+      color: #35465b;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+
+    .result {
+      border: 2px solid #a9d0ff;
+    }
+
+    .formula {
+      padding: 12px;
+      background: #f3f7ff;
+      border-radius: 10px;
+      overflow-wrap: anywhere;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+
+<body>
+  <main>
+    <h1>目標を目指せ！物理チキンレース</h1>
+
+    <p>
+      初速度・加速度・時間を決めて、車を目標の位置に止めよう！
+    </p>
+
+    <section class="card">
+      <div class="goal-box">
+        <span id="stageLabel"></span>
+        <strong id="goalText"></strong>
+      </div>
+
+      <p class="small">
+        車は右向きに進み、入力した時間が経つと止まります。
+        有効数字は考えなくて大丈夫です。
+      </p>
+
+      <form id="raceForm">
+        <div class="inputs">
+          <div>
+            <label for="speed">初速度</label>
+            <div class="input-row">
+              <input
+                id="speed"
+                type="text"
+                inputmode="decimal"
+                value="2"
+                autocomplete="off"
+                required
+              >
+              <span class="unit">m/s</span>
+            </div>
+            <span class="small">0〜10</span>
+          </div>
+
+          <div>
+            <label for="acceleration">加速度</label>
+            <div class="input-row">
+              <input
+                id="acceleration"
+                type="text"
+                inputmode="decimal"
+                value="2"
+                autocomplete="off"
+                required
+              >
+              <span class="unit">m/s²</span>
+            </div>
+            <span class="small">0〜4</span>
+          </div>
+
+          <div>
+            <label for="time">走る時間</label>
+            <div class="input-row">
+              <input
+                id="time"
+                type="text"
+                inputmode="decimal"
+                value="4"
+                autocomplete="off"
+                required
+              >
+              <span class="unit">秒</span>
+            </div>
+            <span class="small">0.5〜5</span>
+          </div>
+        </div>
+
+        <p class="small">
+          半角の数字で入力してください。小数は２桁まで使えます。
+          例：2、1.5
+        </p>
+
+        <div class="buttons">
+          <button type="submit" class="primary" id="startButton">
+            走らせる！
+          </button>
+
+          <button type="button" class="secondary" id="hintButton">
+            ヒントを見る
+          </button>
+        </div>
+
+        <p class="message" id="message" aria-live="polite"></p>
+      </form>
+
+      <div class="formula" id="hint" hidden>
+        <strong>ヒント</strong><br>
+        進む距離 ＝ 初速度 × 時間
+        ＋ ½ × 加速度 × 時間²
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>走行画面</h2>
+
+      <div class="live-numbers">
+        <div class="live-number">
+          経過時間
+          <strong id="liveTime">0 秒</strong>
+        </div>
+
+        <div class="live-number">
+          現在の位置
+          <strong id="liveDistance">0 m</strong>
+        </div>
+      </div>
+
+      <div class="track" aria-label="車の位置を示す目盛り">
+        <div class="scale-area">
+          <div class="road"></div>
+
+          <div class="goal-line" id="goalLine">
+            <span>目標</span>
+          </div>
+
+          <div class="car" id="car"></div>
+          <div class="car-marker" id="carMarker"></div>
+
+          <div class="ruler-line"></div>
+          <div id="ticks"></div>
+        </div>
+      </div>
+
+      <p class="small">
+        目盛りの数字は m です。青い点線が目標、
+        赤い線が車の現在位置を表します。
+        数値は小数第３位まで表示します。
+      </p>
+    </section>
+
+    <section class="card result" id="result" hidden aria-live="polite">
+      <h2 id="resultTitle"></h2>
+      <p id="resultMessage"></p>
+
+      <h2>計算を確認しよう</h2>
+      <div class="formula" id="explanation"></div>
+
+      <div class="buttons">
+        <button type="button" class="secondary" id="retryButton">
+          同じ目標でもう一度
+        </button>
+
+        <button type="button" class="primary" id="nextButton">
+          次の目標へ
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const goals = [20, 36, 50];
+    const scaleMaximum = 100;
+
+    let stage = 0;
+    let animationId = null;
+
+    const stageLabel = document.getElementById("stageLabel");
+    const goalText = document.getElementById("goalText");
+    const goalLine = document.getElementById("goalLine");
+
+    const raceForm = document.getElementById("raceForm");
+    const speedInput = document.getElementById("speed");
+    const accelerationInput = document.getElementById("acceleration");
+    const timeInput = document.getElementById("time");
+
+    const startButton = document.getElementById("startButton");
+    const hintButton = document.getElementById("hintButton");
+    const hint = document.getElementById("hint");
+    const message = document.getElementById("message");
+
+    const car = document.getElementById("car");
+    const carMarker = document.getElementById("carMarker");
+    const liveTime = document.getElementById("liveTime");
+    const liveDistance = document.getElementById("liveDistance");
+
+    const result = document.getElementById("result");
+    const resultTitle = document.getElementById("resultTitle");
+    const resultMessage = document.getElementById("resultMessage");
+    const explanation = document.getElementById("explanation");
+
+    const retryButton = document.getElementById("retryButton");
+    const nextButton = document.getElementById("nextButton");
+
+    // 指数表記を使わず、小数第３位まで表示する。
+    function format(value) {
+      return new Intl.NumberFormat("ja-JP", {
+        maximumFractionDigits: 3
+      }).format(value);
+    }
+
+    function distance(speed, acceleration, time) {
+      return speed * time + 0.5 * acceleration * time * time;
+    }
+
+    function setCarPosition(meters) {
+      const percent = Math.max(
+        0,
+        Math.min(100, meters / scaleMaximum * 100)
+      );
+
+      car.style.left = percent + "%";
+      carMarker.style.left = percent + "%";
+    }
+
+    function createRuler() {
+      const ticks = document.getElementById("ticks");
+
+      for (let meters = 0; meters <= scaleMaximum; meters += 5) {
+        const tick = document.createElement("div");
+        tick.className = "tick";
+        tick.style.left = (meters / scaleMaximum * 100) + "%";
+
+        if (meters % 10 === 0) {
+          tick.classList.add("major");
+
+          const label = document.createElement("span");
+          label.textContent = meters;
+          tick.appendChild(label);
+        }
+
+        ticks.appendChild(tick);
+      }
+    }
+
+    function setInputsDisabled(disabled) {
+      speedInput.disabled = disabled;
+      accelerationInput.disabled = disabled;
+      timeInput.disabled = disabled;
+      startButton.disabled = disabled;
+    }
+
+    function resetTrack() {
+      if (animationId !== null) {
+        cancelAnimationFrame(animationId);
+        animationId = null;
+      }
+
+      setCarPosition(0);
+      liveTime.textContent = "0 秒";
+      liveDistance.textContent = "0 m";
+      message.textContent = "";
+      result.hidden = true;
+      setInputsDisabled(false);
+    }
+
+    function loadStage() {
+      resetTrack();
+
+      const goal = goals[stage];
+
+      stageLabel.textContent = `ステージ ${stage + 1} / ${goals.length}`;
+      goalText.textContent = `${goal} m を目指そう！`;
+      goalLine.style.left = (goal / scaleMaximum * 100) + "%";
+
+      hint.hidden = true;
+      hintButton.textContent = "ヒントを見る";
+
+      nextButton.textContent =
+        stage === goals.length - 1
+          ? "最初の目標へ"
+          : "次の目標へ";
+    }
+
+    function readNumber(input, name, minimum, maximum) {
+      const raw = input.value.trim();
+
+      // 半角数字と小数点を受け付ける。eを使った表記は使わない。
+      const validFormat = /^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/;
+
+      if (!validFormat.test(raw)) {
+        throw new Error(
+          `${name}は半角の数字で入力してください。小数は２桁までです。`
+        );
+      }
+
+      const value = Number(raw);
+
+      if (!Number.isFinite(value) || value < minimum || value > maximum) {
+        throw new Error(
+          `${name}は ${minimum}〜${maximum} の範囲で入力してください。`
+        );
+      }
+
+      return value;
+    }
+
+    hintButton.addEventListener("click", () => {
+      hint.hidden = !hint.hidden;
+      hintButton.textContent = hint.hidden
+        ? "ヒントを見る"
+        : "ヒントを閉じる";
+    });
+
+    raceForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      message.textContent = "";
+
+      let speed;
+      let acceleration;
+      let duration;
+
+      try {
+        speed = readNumber(speedInput, "初速度", 0, 10);
+        acceleration = readNumber(
+          accelerationInput,
+          "加速度",
+          0,
+          4
+        );
+        duration = readNumber(timeInput, "時間", 0.5, 5);
+      } catch (error) {
+        message.textContent = error.message;
+        return;
+      }
+
+      resetTrack();
+      setInputsDisabled(true);
+
+      const goal = goals[stage];
+      let startTime = null;
+
+      function animate(timestamp) {
+        if (startTime === null) {
+          startTime = timestamp;
+        }
+
+        // 実際の経過時間とゲーム内の時間を合わせる。
+        const elapsed = Math.min(
+          (timestamp - startTime) / 1000,
+          duration
+        );
+
+        const currentDistance = distance(
+          speed,
+          acceleration,
+          elapsed
+        );
+
+        setCarPosition(currentDistance);
+        liveTime.textContent = `${format(elapsed)} 秒`;
+        liveDistance.textContent = `${format(currentDistance)} m`;
+
+        if (elapsed < duration) {
+          animationId = requestAnimationFrame(animate);
+        } else {
+          animationId = null;
+          setInputsDisabled(false);
+
+          showResult(speed, acceleration, duration, goal);
+        }
+      }
+
+      animationId = requestAnimationFrame(animate);
+    });
+
+    function showResult(speed, acceleration, duration, goal) {
+      const firstPart = speed * duration;
+      const secondPart = 0.5 * acceleration * duration * duration;
+      const actual = firstPart + secondPart;
+      const difference = actual - goal;
+
+      // 目標との差が0.01 m以内ならクリア。
+      if (Math.abs(difference) <= 0.010000001) {
+        resultTitle.textContent = "クリア！ 目標に到着！";
+        resultMessage.textContent =
+          `${format(actual)} m で停止しました。` +
+          `目標との差は ${format(Math.abs(difference))} m です。`;
+      } else if (difference < 0) {
+        resultTitle.textContent = "惜しい！ 目標の手前で停止";
+        resultMessage.textContent =
+          `${format(actual)} m で停止しました。` +
+          `目標まであと ${format(Math.abs(difference))} m です。`;
+      } else {
+        resultTitle.textContent = "目標を通りすぎた！";
+        resultMessage.textContent =
+          `${format(actual)} m で停止しました。` +
+          `目標を ${format(difference)} m 通りすぎました。`;
+      }
+
+      explanation.innerHTML =
+        `距離 ＝ 初速度 × 時間 ＋ ½ × 加速度 × 時間²<br>` +
+        `＝ ${format(speed)} × ${format(duration)}` +
+        ` ＋ ½ × ${format(acceleration)} × ${format(duration)}²<br>` +
+        `＝ ${format(firstPart)} ＋ ${format(secondPart)}<br>` +
+        `<strong>進んだ距離：${format(actual)} m</strong><br>` +
+        `<span class="small">表示は小数第３位までです。</span>`;
+
+      result.hidden = false;
+    }
+
+    retryButton.addEventListener("click", () => {
+      resetTrack();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    nextButton.addEventListener("click", () => {
+      stage = (stage + 1) % goals.length;
+      loadStage();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    createRuler();
+    loadStage();
+  </script>
+</body>
+</html>
